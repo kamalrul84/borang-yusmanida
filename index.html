@@ -76,13 +76,18 @@ aside{position:sticky;top:12px;align-self:start}
     <div class="ph">
       <div><label for="wano">No. WhatsApp penerima (pilihan)</label><input id="wano" inputmode="tel" placeholder="cth: 0123456789"></div>
     </div>
+    <div class="ph">
+      <div><label for="fname">Nama fail PDF (boleh tukar)</label><input id="fname" placeholder="BORANG_NAMA_PELANGGAN"></div>
+    </div>
     <div class="bar">
       <button class="btn go biz" id="pdf" type="button">Hantar PDF (5 borang)</button>
+      <button class="btn cp" id="print" type="button">Cetak (Print)</button>
+      <button class="btn cp" id="dl" type="button">Muat turun PDF</button>
       <a class="btn go" id="send" href="#" target="_blank" rel="noopener">WhatsApp (teks)</a>
       <button class="btn cp" id="copy" type="button">Salin teks</button>
       <button class="btn rs" id="reset" type="button">Kosongkan</button>
     </div>
-    <p class="note">Teks dihantar dalam format monospace (```), jadi titik bertindih dan nombor lurus ikut kolum dalam WhatsApp. Kosongkan nombor untuk pilih kenalan sendiri. <b>Hantar PDF</b> gabung kelima-lima borang dalam satu fail dan buka menu kongsi phone – pilih WA Business atau WhatsApp.</p>
+    <p class="note">Teks dihantar dalam format monospace (```), jadi titik bertindih dan nombor lurus ikut kolum dalam WhatsApp. Kosongkan nombor untuk pilih kenalan sendiri. <b>Hantar PDF</b> gabung kelima-lima borang dalam satu fail dan buka menu kongsi phone. Di komputer, tekan <b>Cetak (Print)</b> untuk terus print 5 helaian, atau <b>Muat turun PDF</b> untuk simpan fail dalam folder Downloads – pilih WA Business atau WhatsApp.</p>
   </aside>
 </main>
 <div id="toast" role="status"></div>
@@ -199,6 +204,7 @@ function build(){
 }
 
 function update(){
+  if ($("fname") && !$("fname").dataset.custom) $("fname").placeholder = ("BORANG_" + (getv("$cust")||"NAMA_PELANGGAN")).toUpperCase().replace(/[^A-Z0-9]+/g,"_").replace(/^_|_$/g,"");
   const s = st();
   if (cur==="gear"){
     let tu=0,tr=0; for(let i=0;i<6;i++){tu+=num(s["g"+i+"u"]);tr+=num(s["g"+i+"r"]);}
@@ -271,9 +277,34 @@ async function makePDF(){
     }
   }
   const bytes = await doc.save();
-  const name = ("BORANG_" + (getv("$cust")||"PELANGGAN")).toUpperCase().replace(/[^A-Z0-9]+/g,"_").replace(/^_|_$/g,"");
+  const custom = ($("fname").value||"").trim().replace(/\.pdf$/i,"");
+  const name = (custom || ("BORANG_" + (getv("$cust")||"PELANGGAN"))).toUpperCase().replace(/[^A-Z0-9-]+/g,"_").replace(/^_|_$/g,"") || "BORANG";
   return new File([bytes], name + ".pdf", { type:"application/pdf" });
 }
+$("print").addEventListener("click", async ()=>{
+  if (!window.PDFLib) { toast("PDF belum sedia – semak internet"); return; }
+  toast("Sedang sediakan PDF…");
+  let file; try { file = await makePDF(); } catch(e) { toast("Gagal buat PDF"); return; }
+  const url = URL.createObjectURL(file);
+  let fr = document.getElementById("printframe");
+  if (fr) fr.remove();
+  fr = document.createElement("iframe"); fr.id = "printframe";
+  fr.style.cssText = "position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0";
+  fr.onload = () => { setTimeout(() => {
+    try { fr.contentWindow.focus(); fr.contentWindow.print(); }
+    catch(e) { const w = window.open(url, "_blank"); if (!w) toast("Benarkan pop-up untuk cetak"); }
+  }, 300); };
+  fr.src = url; document.body.appendChild(fr);
+});
+$("dl").addEventListener("click", async ()=>{
+  if (!window.PDFLib) { toast("PDF belum sedia – semak internet"); return; }
+  let file; try { file = await makePDF(); } catch(e) { toast("Gagal buat PDF"); return; }
+  const url = URL.createObjectURL(file);
+  const a = document.createElement("a"); a.href = url; a.download = file.name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 60000);
+  toast("PDF disimpan: " + file.name);
+});
 $("pdf").addEventListener("click", async ()=>{
   if (!window.PDFLib) { toast("PDF belum sedia – semak internet"); return; }
   let file; try { file = await makePDF(); } catch(e) { toast("Gagal buat PDF"); return; }
@@ -291,10 +322,11 @@ function toast(t){ const el=$("toast"); el.textContent=t; el.classList.add("on")
 $("tabs").addEventListener("click", e=>{ const b=e.target.closest("button"); if(!b) return; cur=b.dataset.t; renderTabs(); renderForm(); });
 $("form").addEventListener("input", e=>{ const k=e.target.dataset.k; if(!k) return; const t=e.target; if(t.type==="text"&&t.value!==t.value.toUpperCase()){const p=t.selectionStart;t.value=t.value.toUpperCase();try{t.setSelectionRange(p,p)}catch(_){}} setv(k, e.target.type==="checkbox" ? e.target.checked : e.target.value); update(); });
 $("form").addEventListener("change", e=>{ const k=e.target.dataset.k; if(!k) return; setv(k, e.target.type==="checkbox" ? e.target.checked : e.target.value); update(); });
+$("fname").addEventListener("input", e=>{ const t=e.target, p=t.selectionStart; t.value=t.value.toUpperCase(); try{t.setSelectionRange(p,p)}catch(_){} });
 $("wano").addEventListener("input", ()=>{ try{localStorage.setItem("ymd-no",$("wano").value)}catch(e){} update(); });
 $("copy").addEventListener("click", async ()=>{ try { await navigator.clipboard.writeText(build()); toast("Teks disalin"); } catch(e) { const r=document.createRange(); r.selectNodeContents($("out")); const sel=getSelection(); sel.removeAllRanges(); sel.addRange(r); toast("Teks dipilih – tekan Salin"); } });
 let armed=false;
-$("reset").addEventListener("click", ()=>{ if(!armed){ armed=true; $("reset").textContent="Pasti?"; setTimeout(()=>{armed=false;$("reset").textContent="Kosongkan";},2500); return; } armed=false; $("reset").textContent="Kosongkan"; S[cur]={}; S._shared={ "$sa": sh()["$sa"] }; applyDefaults(); renderForm(); toast("Borang dikosongkan (nama, IC, VSO & model juga)"); });
+$("reset").addEventListener("click", ()=>{ if(!armed){ armed=true; $("reset").textContent="Pasti?"; setTimeout(()=>{armed=false;$("reset").textContent="Kosongkan";},2500); return; } armed=false; $("reset").textContent="Kosongkan"; S[cur]={}; S._shared={ "$sa": sh()["$sa"] }; $("fname").value=""; applyDefaults(); renderForm(); toast("Borang dikosongkan (nama, IC, VSO & model juga)"); });
 
 try { $("wano").value = localStorage.getItem("ymd-no")||""; } catch(e) {}
 if (!F.some(f=>f.id===cur)) cur="chk";
