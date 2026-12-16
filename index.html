@@ -282,10 +282,25 @@ async function makePDF(){
   const name = (custom || defName()).toUpperCase().replace(/[^A-Z0-9 -]+/g," ").replace(/\s+/g," ").trim() || "BORANG SOP YUSMANIDA";
   return new File([bytes], name + ".pdf", { type:"application/pdf" });
 }
+async function savePDF(file){
+  let dl = null;
+  try { if (window.claude && typeof window.claude.use === "function") dl = await window.claude.use("downloads"); } catch(e) {}
+  if (dl) {
+    try { await dl.save({ filename: file.name, data: file }); toast("PDF disimpan: " + file.name); }
+    catch(e) { const c = e && e.code; toast(c==="declined" ? "Simpan dibatalkan" : c==="rate_limited" ? "Tunggu sekejap, cuba lagi" : "Tak dapat simpan di sini – buka link GitHub"); }
+    return;
+  }
+  const url = URL.createObjectURL(file);
+  const a = document.createElement("a"); a.href = url; a.download = file.name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 60000);
+  toast("PDF disimpan: " + file.name);
+}
 $("print").addEventListener("click", async ()=>{
   if (!window.PDFLib) { toast("PDF belum sedia – semak internet"); return; }
   toast("Sedang sediakan PDF…");
   let file; try { file = await makePDF(); } catch(e) { toast("Gagal buat PDF"); return; }
+  if (window.claude && typeof window.claude.use === "function") { toast("Cetak tak boleh dalam Claude – PDF disimpan, buka dan cetak"); await savePDF(file); return; }
   const url = URL.createObjectURL(file);
   let fr = document.getElementById("printframe");
   if (fr) fr.remove();
@@ -300,22 +315,16 @@ $("print").addEventListener("click", async ()=>{
 $("dl").addEventListener("click", async ()=>{
   if (!window.PDFLib) { toast("PDF belum sedia – semak internet"); return; }
   let file; try { file = await makePDF(); } catch(e) { toast("Gagal buat PDF"); return; }
-  const url = URL.createObjectURL(file);
-  const a = document.createElement("a"); a.href = url; a.download = file.name;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url), 60000);
-  toast("PDF disimpan: " + file.name);
+  await savePDF(file);
 });
 $("pdf").addEventListener("click", async ()=>{
   if (!window.PDFLib) { toast("PDF belum sedia – semak internet"); return; }
   let file; try { file = await makePDF(); } catch(e) { toast("Gagal buat PDF"); return; }
   if (navigator.canShare && navigator.canShare({ files:[file] })) {
-    try { await navigator.share({ files:[file], title:file.name }); } catch(e) {}
-    return;
+    try { await navigator.share({ files:[file], title:file.name }); return; }
+    catch(e) { if (e && e.name==="AbortError") return; }
   }
-  const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name;
-  document.body.appendChild(a); a.click(); a.remove();
-  toast("PDF dimuat turun – hantar melalui WA Business");
+  await savePDF(file);
 });
 let tt;
 function toast(t){ const el=$("toast"); el.textContent=t; el.classList.add("on"); clearTimeout(tt); tt=setTimeout(()=>el.classList.remove("on"),1800); }
