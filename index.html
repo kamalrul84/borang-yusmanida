@@ -85,7 +85,7 @@ aside{position:sticky;top:12px;align-self:start}
       <button class="btn cp" id="dl" type="button">Muat turun PDF</button>
       <a class="btn go" id="send" href="#" target="_blank" rel="noopener">WhatsApp (teks)</a>
       <button class="btn cp" id="copy" type="button">Salin teks</button>
-      <button class="btn rs" id="reset" type="button">Kosongkan</button>
+      <button class="btn rs" id="reset" type="button">Kosongkan semua</button>
     </div>
     <p class="note">Teks dihantar dalam format monospace (```), jadi titik bertindih dan nombor lurus ikut kolum dalam WhatsApp. Kosongkan nombor untuk pilih kenalan sendiri. <b>Hantar PDF</b> gabung kelima-lima borang dalam satu fail dan buka menu kongsi phone. Di komputer, tekan <b>Cetak (Print)</b> untuk terus print 5 helaian, atau <b>Muat turun PDF</b> untuk simpan fail dalam folder Downloads – pilih WA Business atau WhatsApp.</p>
   </aside>
@@ -336,7 +336,7 @@ $("fname").addEventListener("input", e=>{ const t=e.target, p=t.selectionStart; 
 $("wano").addEventListener("input", ()=>{ try{localStorage.setItem("ymd-no",$("wano").value)}catch(e){} update(); });
 $("copy").addEventListener("click", async ()=>{ try { await navigator.clipboard.writeText(build()); toast("Teks disalin"); } catch(e) { const r=document.createRange(); r.selectNodeContents($("out")); const sel=getSelection(); sel.removeAllRanges(); sel.addRange(r); toast("Teks dipilih – tekan Salin"); } });
 let armed=false;
-$("reset").addEventListener("click", ()=>{ if(!armed){ armed=true; $("reset").textContent="Pasti?"; setTimeout(()=>{armed=false;$("reset").textContent="Kosongkan";},2500); return; } armed=false; $("reset").textContent="Kosongkan"; S[cur]={}; S._shared={ "$sa": sh()["$sa"] }; $("fname").value=""; applyDefaults(); renderForm(); toast("Borang dikosongkan (nama, IC, VSO & model juga)"); });
+$("reset").addEventListener("click", ()=>{ if(!armed){ armed=true; $("reset").textContent="Pasti?"; setTimeout(()=>{armed=false;$("reset").textContent="Kosongkan semua";},2500); return; } armed=false; $("reset").textContent="Kosongkan semua"; const keepSA = sh()["$sa"]; S = { _shared: { "$sa": keepSA } }; $("fname").value=""; applyDefaults(); renderForm(); toast("Semua 5 borang dikosongkan (nama SA dikekalkan)"); });
 
 try { $("wano").value = localStorage.getItem("ymd-no")||""; } catch(e) {}
 if (!F.some(f=>f.id===cur)) cur="chk";
