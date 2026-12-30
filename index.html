@@ -336,7 +336,7 @@ $("fname").addEventListener("input", e=>{ const t=e.target, p=t.selectionStart; 
 $("wano").addEventListener("input", ()=>{ try{localStorage.setItem("ymd-no",$("wano").value)}catch(e){} update(); });
 $("copy").addEventListener("click", async ()=>{ try { await navigator.clipboard.writeText(build()); toast("Teks disalin"); } catch(e) { const r=document.createRange(); r.selectNodeContents($("out")); const sel=getSelection(); sel.removeAllRanges(); sel.addRange(r); toast("Teks dipilih – tekan Salin"); } });
 let armed=false;
-$("reset").addEventListener("click", ()=>{ if(!armed){ armed=true; $("reset").textContent="Pasti?"; setTimeout(()=>{armed=false;$("reset").textContent="Kosongkan semua";},2500); return; } armed=false; $("reset").textContent="Kosongkan semua"; const keepSA = sh()["$sa"]; S = { _shared: { "$sa": keepSA } }; $("fname").value=""; applyDefaults(); renderForm(); toast("Semua 5 borang dikosongkan (nama SA dikekalkan)"); });
+$("reset").addEventListener("click", ()=>{ if(!armed){ armed=true; $("reset").textContent="Pasti?"; setTimeout(()=>{armed=false;$("reset").textContent="Kosongkan semua";},2500); return; } armed=false; $("reset").textContent="Kosongkan semua"; S = { _shared: {} }; $("fname").value=""; applyDefaults(); renderForm(); toast("Semua 5 borang dikosongkan"); });
 
 try { $("wano").value = localStorage.getItem("ymd-no")||""; } catch(e) {}
 if (!F.some(f=>f.id===cur)) cur="chk";
